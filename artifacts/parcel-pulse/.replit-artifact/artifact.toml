@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Parcel Pulse"
+description = "A distinctive last-mile delivery control room for customers, dispatchers, and delivery agents. It calculates transparent delivery charges, assigns nearby agents, tracks every status change, and handles failed-delivery reschedules."
+version = "1.0.0"
+id = "artifacts/parcel-pulse"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22871
+
+[services.development]
+run = "pnpm --filter @workspace/parcel-pulse run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/parcel-pulse", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/parcel-pulse/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22871"
+BASE_PATH = "/"

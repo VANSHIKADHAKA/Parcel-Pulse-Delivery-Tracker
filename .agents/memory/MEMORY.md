@@ -1,0 +1,1 @@
+- [OpenAPI integer compatibility](openapi-integer-compatibility.md) — this workspace's generated Zod package is incompatible with Orval's integer helper; preserve numeric semantics with number schemas.

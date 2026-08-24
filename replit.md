@@ -1,6 +1,6 @@
-# [Project name]
+# Parcel Pulse
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Parcel Pulse is a last-mile delivery control room with transparent rate calculation, agent assignment, and immutable tracking history.
 
 ## Run & Operate
 
@@ -22,23 +22,31 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/parcel-pulse` — React/Vite application and visual product surface
+- `artifacts/api-server/src/routes/operations.ts` — delivery operations API and seeded review data
+- `lib/api-spec/openapi.yaml` — source-of-truth API contract
+- `lib/db/src/schema/parcel-pulse.ts` — Drizzle schema for zones, agents, rates, orders, and tracking events
+- `docs/system-design.md` — system design write-up
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- The frontend uses generated OpenAPI hooks rather than hand-written fetch wrappers.
+- Tracking history is append-only; the current status is only a fast summary field.
+- Rate calculation exposes volumetric weight and billable weight so customers can understand the charge.
+- Auto-assignment ranks available agents by proximity and rescheduling always performs a fresh assignment.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+Dispatchers can monitor the network, create and filter orders, assign agents, update status, and inspect the full history of a delivery. Customers can see the charge before confirmation and reschedule a failed delivery. Admin views cover agents, zones, and rate cards.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+The user asked for a distinctive, human-written implementation rather than a generic AI-looking dashboard, with short comments and everything needed for a GitHub repository.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Run API codegen after changing `lib/api-spec/openapi.yaml`.
+- The API server currently uses deterministic seeded in-memory operations data for immediate review; the Drizzle schema is the persistence boundary for the next implementation step.
 
 ## Pointers
 

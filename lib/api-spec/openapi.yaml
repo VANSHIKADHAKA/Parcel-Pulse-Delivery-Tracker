@@ -1,36 +1,295 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Parcel Pulse last-mile delivery operations API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: dashboard
+  - name: orders
+  - name: agents
+  - name: zones
+  - name: rates
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
-        "200":
+        '200':
           description: Healthy
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/HealthStatus"
+              schema: { $ref: '#/components/schemas/HealthStatus' }
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Operations dashboard summary
+      responses:
+        '200':
+          description: Summary
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DashboardSummary' }
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      summary: List orders with filters
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: zone, in: query, schema: { type: string } }
+        - { name: agentId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Orders
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Order' } }
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Create an order and calculate charge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrderInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      tags: [orders]
+      summary: Get order with immutable tracking timeline
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: Order detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderDetail' }
+        '404': { description: Not found }
+  /orders/{id}/status:
+    patch:
+      operationId: updateOrderStatus
+      tags: [orders]
+      summary: Add a status event to an order
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StatusInput' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+  /orders/{id}/reschedule:
+    post:
+      operationId: rescheduleOrder
+      tags: [orders]
+      summary: Reschedule a failed delivery
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RescheduleInput' }
+      responses:
+        '200':
+          description: Rescheduled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+  /orders/{id}/assign:
+    post:
+      operationId: assignOrder
+      tags: [orders]
+      summary: Assign an agent manually or automatically
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssignmentInput' }
+      responses:
+        '200':
+          description: Assigned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+  /agents:
+    get:
+      operationId: listAgents
+      tags: [agents]
+      summary: List delivery agents
+      responses:
+        '200':
+          description: Agents
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Agent' } }
+  /zones:
+    get:
+      operationId: listZones
+      tags: [zones]
+      summary: List configured zones
+      responses:
+        '200':
+          description: Zones
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Zone' } }
+  /rates:
+    get:
+      operationId: listRates
+      tags: [rates]
+      summary: List configured rate cards
+      responses:
+        '200':
+          description: Rates
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/RateCard' } }
 components:
   schemas:
     HealthStatus:
       type: object
+      properties: { status: { type: string } }
+      required: [status]
+    DashboardSummary:
+      type: object
+      required: [activeOrders, deliveredToday, failedDeliveries, availableAgents, revenueToday, onTimeRate, statusBreakdown, recentActivity]
       properties:
-        status:
-          type: string
-      required:
-        - status
-
+        activeOrders: { type: number }
+        deliveredToday: { type: number }
+        failedDeliveries: { type: number }
+        availableAgents: { type: number }
+        revenueToday: { type: number }
+        onTimeRate: { type: number }
+        statusBreakdown: { type: object, additionalProperties: { type: number } }
+        recentActivity: { type: array, items: { $ref: '#/components/schemas/Activity' } }
+    Activity:
+      type: object
+      required: [id, orderId, label, detail, time, tone]
+      properties:
+        id: { type: string }
+        orderId: { type: string }
+        label: { type: string }
+        detail: { type: string }
+        time: { type: string }
+        tone: { type: string }
+    Order:
+      type: object
+      required: [id, trackingCode, customerName, customerPhone, pickupAddress, dropAddress, pickupZone, dropZone, orderType, paymentType, status, charge, billableWeight, volumetricWeight, actualWeight, package, createdAt, eta, agent]
+      properties:
+        id: { type: string }
+        trackingCode: { type: string }
+        customerName: { type: string }
+        customerPhone: { type: string }
+        pickupAddress: { type: string }
+        dropAddress: { type: string }
+        pickupZone: { type: string }
+        dropZone: { type: string }
+        orderType: { type: string, enum: [B2B, B2C] }
+        paymentType: { type: string, enum: [Prepaid, COD] }
+        status: { type: string, enum: [Pending, 'Picked Up', 'In Transit', 'Out for Delivery', Delivered, Failed] }
+        charge: { type: number }
+        billableWeight: { type: number }
+        volumetricWeight: { type: number }
+        actualWeight: { type: number }
+        package: { type: string }
+        createdAt: { type: string }
+        eta: { type: string }
+        agent: { type: [object, 'null'], properties: { id: { type: string }, name: { type: string }, initials: { type: string }, zone: { type: string } } }
+    OrderDetail:
+      allOf:
+        - { $ref: '#/components/schemas/Order' }
+        - type: object
+          required: [timeline]
+          properties:
+            timeline: { type: array, items: { $ref: '#/components/schemas/TimelineEvent' } }
+    TimelineEvent:
+      type: object
+      required: [id, status, label, note, timestamp, actor]
+      properties:
+        id: { type: string }
+        status: { type: string }
+        label: { type: string }
+        note: { type: string }
+        timestamp: { type: string }
+        actor: { type: string }
+    OrderInput:
+      type: object
+      required: [customerName, customerPhone, pickupAddress, dropAddress, package, length, width, height, actualWeight, orderType, paymentType]
+      properties:
+        customerName: { type: string }
+        customerPhone: { type: string }
+        pickupAddress: { type: string }
+        dropAddress: { type: string }
+        package: { type: string }
+        length: { type: number }
+        width: { type: number }
+        height: { type: number }
+        actualWeight: { type: number }
+        orderType: { type: string, enum: [B2B, B2C] }
+        paymentType: { type: string, enum: [Prepaid, COD] }
+    StatusInput:
+      type: object
+      required: [status, note, actor]
+      properties:
+        status: { type: string }
+        note: { type: string }
+        actor: { type: string }
+    RescheduleInput:
+      type: object
+      required: [date]
+      properties: { date: { type: string } }
+    AssignmentInput:
+      type: object
+      required: [mode]
+      properties:
+        mode: { type: string, enum: [auto, manual] }
+        agentId: { type: [string, 'null'] }
+    Agent:
+      type: object
+      required: [id, name, initials, phone, zone, status, activeOrders, distance]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        initials: { type: string }
+        phone: { type: string }
+        zone: { type: string }
+        status: { type: string, enum: [Available, 'On route', Offline] }
+        activeOrders: { type: number }
+        distance: { type: number }
+    Zone:
+      type: object
+      required: [id, name, areaCount, activeOrders, color]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        areaCount: { type: number }
+        activeOrders: { type: number }
+        color: { type: string }
+    RateCard:
+      type: object
+      required: [id, route, orderType, rate, codSurcharge]
+      properties:
+        id: { type: string }
+        route: { type: string }
+        orderType: { type: string }
+        rate: { type: number }
+        codSurcharge: { type: number }
